@@ -114,4 +114,53 @@ describe 'simp_rsyslog' do
       end
     end
   end
+
+  hosts_with_role(hosts, 'rsyslog_client').each do |client|
+    context "#{client} forwarding over TLS without rsyslog::enable_tls_logging" do
+      let(:client_fqdn) { fact_on(client, 'fqdn') }
+      let(:rule_file) { '/etc/rsyslog.simp.d/10_simp_remote/99_simp_rsyslog_profile_remote.conf' }
+      let(:base_hieradata) do
+        {
+          'simp_options::syslog::log_servers' => [server1_fqdn.to_s, server2_fqdn.to_s],
+          'rsyslog::app_pki_external_source'  => '/etc/pki/simp-testing/pki',
+          'rsyslog::pki'                      => true,
+          'simp_rsyslog::forward_logs'        => true,
+        }
+      end
+
+      def expect_tls_rule(host, file)
+        content = file_contents_on(host, file)
+        expect(content).to include('StreamDriverPermittedPeers=')
+        expect(content).to include('port="6514"')
+        expect(content).not_to include('StreamDriver="ptcp"')
+      end
+
+      it 'keeps an existing TLS rule on TLS when rsyslog::enable_tls_logging is unset' do
+        set_hieradata_on(client, base_hieradata)
+        apply_manifest_on(client, manifest, catch_failures: true)
+        expect_tls_rule(client, rule_file)
+      end
+
+      it 'forwards a new rule over TLS when simp_rsyslog::forward::use_tls is true' do
+        on(client, "rm -f #{rule_file}")
+        set_hieradata_on(client, base_hieradata.merge('simp_rsyslog::forward::use_tls' => true))
+        apply_manifest_on(client, manifest, catch_failures: true)
+        expect_tls_rule(client, rule_file)
+        apply_manifest_on(client, manifest, catch_changes: true)
+
+        on(client, 'logger -p local4.emerg -t id2 FORWARDED_USE_TLS_LOG')
+        wait_for_log_message(
+          rsyslog_server1,
+          "/var/log/hosts/#{client_fqdn}/emergency.log",
+          'FORWARDED_USE_TLS_LOG',
+        )
+      end
+
+      it 'keeps the rule on TLS when simp_rsyslog::forward::use_tls is unset again' do
+        set_hieradata_on(client, base_hieradata)
+        apply_manifest_on(client, manifest, catch_changes: true)
+        expect_tls_rule(client, rule_file)
+      end
+    end
+  end
 end

@@ -8,8 +8,7 @@
 # @param dest_type
 #   The protocol to use when forwarding to the remote log server
 #
-#   * If you use ``tcp`` then you will need to adjust the ``TLS`` settings via
-#     parameters in the ``::rsyslog`` class directly.
+#   * ``udp`` is always plain text; ``use_tls`` has no effect on it.
 #
 # @param stop_processing
 #   Do not continue processing additional Rsyslog rules after the logs have
@@ -20,6 +19,19 @@
 #     appropriate for ephemeral systems, systems with very slow disks, or
 #     systems where you want a minimum of log information to be captured
 #     locally.
+#
+# @param use_tls
+#   Whether the forwarding rule sends logs over TLS
+#
+#   * ``true`` forwards over TLS on port 6514 unless a port is given in the
+#     server name. The certificates come from ``rsyslog::pki``.
+#   * ``false`` forwards in plain text, on port 514 unless a port is given.
+#   * undef (the default) leaves the choice to ``rsyslog::rule::remote``: it
+#     follows ``rsyslog::enable_tls_logging``, and when that is also unset it
+#     keeps the TLS state of the rule's existing file. A new rule with
+#     neither set forwards in plain text.
+#   * Requires ``simp/rsyslog`` 11.0.0 or later when set; with older
+#     versions it must be left unset.
 #
 # @param permitted_peers
 #   If TLS is being used, ``permitted_peers`` sets the StreamDriverPermittedPeers
@@ -46,6 +58,7 @@ class simp_rsyslog::forward (
   Integer                  $order           = 99,
   Enum['tcp','udp','relp'] $dest_type       = 'tcp',
   Boolean                  $stop_processing = false,
+  Optional[Boolean]        $use_tls         = undef,
   Optional[String]         $permitted_peers = undef,
 ) {
   assert_private()
@@ -58,12 +71,19 @@ class simp_rsyslog::forward (
     warning("Possible log forwarding loop. Log forwarding is enable on a log server, ${facts['networking']['fqdn']}.  Make sure the log server and its aliases are not in the list of log servers, ${simp_rsyslog::log_servers}, or fail over servers, ${simp_rsyslog::failover_log_servers}.  To disable this message set ::simp_rsyslog::enable_warning to false for this server.")
   }
 
+  # Only passed when set: ``use_tls`` doesn't exist before simp/rsyslog 11.0.0
+  $_tls_params = $use_tls ? {
+    undef   => {},
+    default => { 'use_tls' => $use_tls },
+  }
+
   rsyslog::rule::remote { "${order}_simp_rsyslog_profile_remote":
     rule                          => $simp_rsyslog::security_relevant_logs,
     dest                          => $simp_rsyslog::log_servers,
     failover_log_servers          => $simp_rsyslog::failover_log_servers,
     dest_type                     => $dest_type,
     stream_driver_permitted_peers => $permitted_peers,
-    stop_processing               => $stop_processing
+    stop_processing               => $stop_processing,
+    *                             => $_tls_params,
   }
 }
