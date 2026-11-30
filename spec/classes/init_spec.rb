@@ -78,7 +78,11 @@ describe 'simp_rsyslog' do
         }
         it { is_expected.to contain_rsyslog__rule__local('ZZ_02_simp_rsyslog_profile_local_security').with_stop_processing(true) }
         it { is_expected.not_to contain_class('simp_rsyslog::server') }
-        it { is_expected.not_to contain_class('simp_rsyslog::forward') }
+        # simp/rsyslog 11 (the fixture) no longer purges its rule directory,
+        # so with forwarding off the rule an earlier run wrote is removed by
+        # name.
+        it { is_expected.to contain_rsyslog__rule__remote('99_simp_rsyslog_profile_remote').with_ensure('absent') }
+        it { is_expected.to contain_file('/etc/rsyslog.simp.d/10_simp_remote/99_simp_rsyslog_profile_remote.conf').with_ensure('absent') }
       end
 
       context 'simp rsyslog class that enables forwarding' do

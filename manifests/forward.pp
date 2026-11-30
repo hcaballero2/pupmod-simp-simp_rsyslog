@@ -50,6 +50,20 @@ class simp_rsyslog::forward (
 ) {
   assert_private()
 
+  $_rule_name = "${order}_simp_rsyslog_profile_remote"
+
+  unless $simp_rsyslog::forward_logs {
+    # simp/rsyslog 11 no longer purges its rule directory by default, so the
+    # forwarding rule an earlier run wrote has to be removed by name. Older
+    # versions purge it and have no `ensure`.
+    if versioncmp(load_module_metadata('rsyslog')['version'], '11.0.0') >= 0 {
+      rsyslog::rule::remote { $_rule_name:
+        ensure => 'absent',
+      }
+    }
+    return()
+  }
+
   if empty($simp_rsyslog::log_servers) {
     fail('You must specify ::simp_rsyslog::log_servers when attempting to forward logs')
   }
@@ -58,7 +72,7 @@ class simp_rsyslog::forward (
     warning("Possible log forwarding loop. Log forwarding is enable on a log server, ${facts['networking']['fqdn']}.  Make sure the log server and its aliases are not in the list of log servers, ${simp_rsyslog::log_servers}, or fail over servers, ${simp_rsyslog::failover_log_servers}.  To disable this message set ::simp_rsyslog::enable_warning to false for this server.")
   }
 
-  rsyslog::rule::remote { "${order}_simp_rsyslog_profile_remote":
+  rsyslog::rule::remote { $_rule_name:
     rule                          => $simp_rsyslog::security_relevant_logs,
     dest                          => $simp_rsyslog::log_servers,
     failover_log_servers          => $simp_rsyslog::failover_log_servers,
