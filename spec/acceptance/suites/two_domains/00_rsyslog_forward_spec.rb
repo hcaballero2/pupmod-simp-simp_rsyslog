@@ -161,6 +161,16 @@ describe 'simp_rsyslog' do
         apply_manifest_on(client, manifest, catch_changes: true)
         expect_tls_rule(client, rule_file)
       end
+
+      it 'switches the rule to plain text when simp_rsyslog::forward::use_tls is false' do
+        set_hieradata_on(client, base_hieradata.merge('simp_rsyslog::forward::use_tls' => false))
+        apply_manifest_on(client, manifest, catch_failures: true)
+        content = file_contents_on(client, rule_file)
+        expect(content).to include('StreamDriver="ptcp"')
+        expect(content).to include('port="514"')
+        expect(content).not_to include('StreamDriverPermittedPeers=')
+        apply_manifest_on(client, manifest, catch_changes: true)
+      end
     end
   end
 end
