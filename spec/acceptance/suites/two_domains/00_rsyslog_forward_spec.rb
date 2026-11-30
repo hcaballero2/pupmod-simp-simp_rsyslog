@@ -15,8 +15,8 @@ describe 'simp_rsyslog' do
       }
     EOS
   end
-  let(:server1_fqdn) { fact_on(rsyslog_server1, 'fqdn') }
-  let(:server2_fqdn) { fact_on(rsyslog_server2, 'fqdn') }
+  let(:server1_fqdn) { fact_on(first_log_server, 'fqdn') }
+  let(:server2_fqdn) { fact_on(second_log_server, 'fqdn') }
   let(:server_hieradata) do
     {
       'simp_options::syslog::log_servers'                                   => [server1_fqdn.to_s, server2_fqdn.to_s],
@@ -35,8 +35,8 @@ describe 'simp_rsyslog' do
     }
   end
 
-  hosts_with_role(hosts, 'rsyslog_server1').first
-  hosts_with_role(hosts, 'rsyslog_server2').first
+  let(:first_log_server) { hosts_with_role(hosts, 'rsyslog_server1').first }
+  let(:second_log_server) { hosts_with_role(hosts, 'rsyslog_server2').first }
 
   # Set up the servers first so they can both receive from the clients
   hosts_with_role(hosts, 'rsyslog_server').each do |server|
@@ -150,7 +150,7 @@ describe 'simp_rsyslog' do
 
         on(client, 'logger -p local4.emerg -t id2 FORWARDED_USE_TLS_LOG')
         wait_for_log_message(
-          rsyslog_server1,
+          first_log_server,
           "/var/log/hosts/#{client_fqdn}/emergency.log",
           'FORWARDED_USE_TLS_LOG',
         )
