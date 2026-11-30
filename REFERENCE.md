@@ -279,7 +279,9 @@ Data type: `Enum['tcp','udp','relp']`
 
 The protocol to use when forwarding to the remote log server
 
-* ``udp`` is always plain text; ``use_tls`` has no effect on it.
+* ``use_tls`` only applies to ``tcp``. ``udp`` is always plain text.
+* ``relp`` does not currently produce a working rule; see
+  https://github.com/simp/pupmod-simp-rsyslog/issues/253
 
 Default value: `'tcp'`
 
@@ -305,14 +307,16 @@ Data type: `Optional[Boolean]`
 Whether the forwarding rule sends logs over TLS
 
 * ``true`` forwards over TLS on port 6514 unless a port is given in the
-  server name. The certificates come from ``rsyslog::pki``.
+  server name. The certificates come from ``rsyslog::pki``; with
+  ``rsyslog::pki`` false, place them in ``rsyslog::app_pki_dir`` yourself.
 * ``false`` forwards in plain text, on port 514 unless a port is given.
 * undef (the default) leaves the choice to ``rsyslog::rule::remote``: it
   follows ``rsyslog::enable_tls_logging``, and when that is also unset it
   keeps the TLS state of the rule's existing file. A new rule with
   neither set forwards in plain text.
-* Requires ``simp/rsyslog`` 11.0.0 or later when set; with older
-  versions it must be left unset.
+* Requires ``simp/rsyslog`` 11.0.0 or later when set, and compilation
+  fails with older versions. On older versions, leave it unset and use
+  ``rsyslog::enable_tls_logging`` instead.
 
 Default value: `undef`
 

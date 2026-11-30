@@ -131,6 +131,23 @@ describe 'simp_rsyslog' do
           end
         end
 
+        context 'with simp_rsyslog::forward::use_tls unset and rsyslog::enable_tls_logging true' do
+          let(:hieradata) { 'rsyslog_enable_tls_logging' }
+          let(:params) do
+            {
+              forward_logs: true,
+              log_servers: ['logserver.my.domain'],
+            }
+          end
+
+          it { is_expected.to compile.with_all_deps }
+          it {
+            is_expected.to contain_rsyslog__rule('10_simp_remote/99_simp_rsyslog_profile_remote.conf').with_content(
+              %r{StreamDriverPermittedPeers=.*port="6514"|port="6514".*StreamDriverPermittedPeers=}m,
+            )
+          }
+        end
+
         context 'forwarding all logs but disable local rsyslog configuration' do
           let(:params) do
             {

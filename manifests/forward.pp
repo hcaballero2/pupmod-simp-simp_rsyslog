@@ -8,7 +8,9 @@
 # @param dest_type
 #   The protocol to use when forwarding to the remote log server
 #
-#   * ``udp`` is always plain text; ``use_tls`` has no effect on it.
+#   * ``use_tls`` only applies to ``tcp``. ``udp`` is always plain text.
+#   * ``relp`` does not currently produce a working rule; see
+#     https://github.com/simp/pupmod-simp-rsyslog/issues/253
 #
 # @param stop_processing
 #   Do not continue processing additional Rsyslog rules after the logs have
@@ -24,14 +26,16 @@
 #   Whether the forwarding rule sends logs over TLS
 #
 #   * ``true`` forwards over TLS on port 6514 unless a port is given in the
-#     server name. The certificates come from ``rsyslog::pki``.
+#     server name. The certificates come from ``rsyslog::pki``; with
+#     ``rsyslog::pki`` false, place them in ``rsyslog::app_pki_dir`` yourself.
 #   * ``false`` forwards in plain text, on port 514 unless a port is given.
 #   * undef (the default) leaves the choice to ``rsyslog::rule::remote``: it
 #     follows ``rsyslog::enable_tls_logging``, and when that is also unset it
 #     keeps the TLS state of the rule's existing file. A new rule with
 #     neither set forwards in plain text.
-#   * Requires ``simp/rsyslog`` 11.0.0 or later when set; with older
-#     versions it must be left unset.
+#   * Requires ``simp/rsyslog`` 11.0.0 or later when set, and compilation
+#     fails with older versions. On older versions, leave it unset and use
+#     ``rsyslog::enable_tls_logging`` instead.
 #
 # @param permitted_peers
 #   If TLS is being used, ``permitted_peers`` sets the StreamDriverPermittedPeers
@@ -72,6 +76,13 @@ class simp_rsyslog::forward (
   }
 
   # Only passed when set: ``use_tls`` doesn't exist before simp/rsyslog 11.0.0
+  if $use_tls =~ Boolean {
+    $_rsyslog_version = load_module_metadata('rsyslog')['version']
+    if versioncmp($_rsyslog_version, '11.0.0') < 0 {
+      fail("simp_rsyslog::forward::use_tls requires simp/rsyslog 11.0.0 or later, but ${_rsyslog_version} is installed. Leave it unset and use rsyslog::enable_tls_logging instead.")
+    }
+  }
+
   $_tls_params = $use_tls ? {
     undef   => {},
     default => { 'use_tls' => $use_tls },
