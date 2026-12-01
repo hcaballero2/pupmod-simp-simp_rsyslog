@@ -88,15 +88,16 @@ Default value: `false`
 
 ##### <a name="-simp_rsyslog--forward_logs"></a>`forward_logs`
 
-Data type: `Boolean`
+Data type: `Optional[Boolean]`
 
 Configure the system to forward the logs specified in the
 ``$simp_rsyslog::security_relevant_logs`` variable
 
-* With simp/rsyslog 11 or later, ``false`` also removes the forwarding
-  rule that ``true`` wrote.
+* ``undef`` (the default) leaves any existing forwarding rule alone.
+* ``false`` stops forwarding. With simp/rsyslog 11 or later, it also
+  removes the forwarding rule that ``true`` wrote.
 
-Default value: `false`
+Default value: `undef`
 
 ##### <a name="-simp_rsyslog--log_servers"></a>`log_servers`
 

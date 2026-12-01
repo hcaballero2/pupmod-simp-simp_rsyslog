@@ -78,11 +78,40 @@ describe 'simp_rsyslog' do
         }
         it { is_expected.to contain_rsyslog__rule__local('ZZ_02_simp_rsyslog_profile_local_security').with_stop_processing(true) }
         it { is_expected.not_to contain_class('simp_rsyslog::server') }
+        # Unset leaves any forwarding rule an earlier run wrote alone.
+        it { is_expected.not_to contain_class('simp_rsyslog::forward') }
+        it { is_expected.not_to contain_rsyslog__rule__remote('99_simp_rsyslog_profile_remote') }
+      end
+
+      context 'simp_rsyslog class with forwarding turned off' do
+        let(:params) { { forward_logs: false } }
+
         # simp/rsyslog 11 (the fixture) no longer purges its rule directory,
-        # so with forwarding off the rule an earlier run wrote is removed by
-        # name.
+        # so the rule an earlier run wrote is removed by name.
+        it_behaves_like 'a structured module'
+        it { is_expected.to contain_class('simp_rsyslog::forward') }
         it { is_expected.to contain_rsyslog__rule__remote('99_simp_rsyslog_profile_remote').with_ensure('absent') }
         it { is_expected.to contain_file('/etc/rsyslog.simp.d/10_simp_remote/99_simp_rsyslog_profile_remote.conf').with_ensure('absent') }
+      end
+
+      # Older versions purge the rule directory and have no `ensure`, so
+      # nothing is declared for the forwarding rule.
+      context 'simp_rsyslog class with forwarding turned off and simp/rsyslog 10' do
+        let(:params) { { forward_logs: false } }
+        # A distinct pre_condition keeps rspec-puppet from reusing the
+        # catalog compiled against the 11.x fixture above.
+        let(:pre_condition) { '# simp/rsyslog 10.x' }
+
+        before(:each) do
+          allow(File).to receive(:read).and_call_original
+          allow(File).to receive(:read).with(%r{/rsyslog/metadata\.json\z}).and_return(
+            JSON.generate('name' => 'simp-rsyslog', 'version' => '10.1.1', 'dependencies' => []),
+          )
+        end
+
+        it_behaves_like 'a structured module'
+        it { is_expected.to contain_class('simp_rsyslog::forward') }
+        it { is_expected.not_to contain_rsyslog__rule__remote('99_simp_rsyslog_profile_remote') }
       end
 
       context 'simp rsyslog class that enables forwarding' do

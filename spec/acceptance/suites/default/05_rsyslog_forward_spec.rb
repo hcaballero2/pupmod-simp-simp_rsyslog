@@ -298,6 +298,25 @@ describe 'simp_rsyslog' do
             end
           end
         end
+
+        # Each setting is independently enforceable: un-enforcing
+        # forward_logs leaves the rule an earlier run wrote, and false
+        # removes it.
+        context 'when forward_logs is no longer set' do
+          let(:forward_rule) { '/etc/rsyslog.simp.d/10_simp_remote/99_simp_rsyslog_profile_remote.conf' }
+
+          it "leaves the forwarding rule on #{client}" do
+            set_hieradata_on(client, client_hieradata.sub(%r{^simp_rsyslog::forward_logs: true\n}, ''))
+            apply_manifest_on(client, manifest, catch_failures: true)
+            on(client, "test -f #{forward_rule}")
+          end
+
+          it "removes the forwarding rule from #{client} when forward_logs is false" do
+            set_hieradata_on(client, client_hieradata.sub(%r{^simp_rsyslog::forward_logs: true$}, 'simp_rsyslog::forward_logs: false'))
+            apply_manifest_on(client, manifest, catch_failures: true)
+            on(client, "test ! -e #{forward_rule}")
+          end
+        end
       end
     end
   end
