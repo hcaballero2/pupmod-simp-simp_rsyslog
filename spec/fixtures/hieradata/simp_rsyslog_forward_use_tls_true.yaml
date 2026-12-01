@@ -1,0 +1,2 @@
+---
+simp_rsyslog::forward::use_tls: true
