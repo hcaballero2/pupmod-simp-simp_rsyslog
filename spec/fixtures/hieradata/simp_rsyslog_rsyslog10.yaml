@@ -1,0 +1,2 @@
+---
+simp_rsyslog::forward::rsyslog_version: '10.1.1'

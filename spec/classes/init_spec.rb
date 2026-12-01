@@ -97,17 +97,10 @@ describe 'simp_rsyslog' do
       # Older versions purge the rule directory and have no `ensure`, so
       # nothing is declared for the forwarding rule.
       context 'simp_rsyslog class with forwarding turned off and simp/rsyslog 10' do
+        # This still compiles against the 11.x fixture, so it only shows
+        # the branch is skipped.
         let(:params) { { forward_logs: false } }
-        # A distinct pre_condition keeps rspec-puppet from reusing the
-        # catalog compiled against the 11.x fixture above.
-        let(:pre_condition) { '# simp/rsyslog 10.x' }
-
-        before(:each) do
-          allow(File).to receive(:read).and_call_original
-          allow(File).to receive(:read).with(%r{/rsyslog/metadata\.json\z}).and_return(
-            JSON.generate('name' => 'simp-rsyslog', 'version' => '10.1.1', 'dependencies' => []),
-          )
-        end
+        let(:hieradata) { 'simp_rsyslog_rsyslog10' }
 
         it_behaves_like 'a structured module'
         it { is_expected.to contain_class('simp_rsyslog::forward') }

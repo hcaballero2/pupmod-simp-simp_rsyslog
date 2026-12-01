@@ -93,9 +93,11 @@ Data type: `Optional[Boolean]`
 Configure the system to forward the logs specified in the
 ``$simp_rsyslog::security_relevant_logs`` variable
 
-* ``undef`` (the default) leaves any existing forwarding rule alone.
+* ``undef`` (the default) leaves any existing forwarding rule alone,
+  unless ``rsyslog::config::purge_rule_dir`` purges the rule directory.
 * ``false`` stops forwarding. With simp/rsyslog 11 or later, it also
-  removes the forwarding rule that ``true`` wrote.
+  removes the forwarding rule that ``true`` wrote. Set it to stop
+  forwarding from a node that had it on.
 
 Default value: `undef`
 
@@ -267,6 +269,7 @@ The following parameters are available in the `simp_rsyslog::forward` class:
 * [`dest_type`](#-simp_rsyslog--forward--dest_type)
 * [`stop_processing`](#-simp_rsyslog--forward--stop_processing)
 * [`permitted_peers`](#-simp_rsyslog--forward--permitted_peers)
+* [`rsyslog_version`](#-simp_rsyslog--forward--rsyslog_version)
 
 ##### <a name="-simp_rsyslog--forward--order"></a>`order`
 
@@ -325,6 +328,16 @@ When ``undef``, the default value computed by
 for more information on how to set this.
 
 Default value: `undef`
+
+##### <a name="-simp_rsyslog--forward--rsyslog_version"></a>`rsyslog_version`
+
+Data type: `String[1]`
+
+The installed simp/rsyslog version, read from the module's metadata. With
+11.0.0 or later, ``simp_rsyslog::forward_logs`` set to ``false`` removes
+the forwarding rule.
+
+Default value: `load_module_metadata('rsyslog')['version']`
 
 ### <a name="simp_rsyslog--local"></a>`simp_rsyslog::local`
 

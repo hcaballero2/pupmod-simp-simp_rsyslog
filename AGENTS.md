@@ -17,7 +17,8 @@ private class:
 
 - **local** (`$log_local`, default `true`) — write security-relevant logs to
   the filesystem (`$local_target`, default `/var/log/secure`).
-- **forward** (`$forward_logs`, default `false`) — ship security-relevant logs
+- **forward** (`$forward_logs`, default `undef`, which leaves an existing
+  forwarding rule alone; `false` removes it) — ship security-relevant logs
   to remote log servers in parallel, with optional failover servers.
 - **server** (`$is_server`, default `false`) — act as a centralized log
   collection server, sorting inbound logs into per-host files.

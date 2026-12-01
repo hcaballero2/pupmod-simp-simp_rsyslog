@@ -43,9 +43,11 @@
 #   Configure the system to forward the logs specified in the
 #   ``$simp_rsyslog::security_relevant_logs`` variable
 #
-#   * ``undef`` (the default) leaves any existing forwarding rule alone.
+#   * ``undef`` (the default) leaves any existing forwarding rule alone,
+#     unless ``rsyslog::config::purge_rule_dir`` purges the rule directory.
 #   * ``false`` stops forwarding. With simp/rsyslog 11 or later, it also
-#     removes the forwarding rule that ``true`` wrote.
+#     removes the forwarding rule that ``true`` wrote. Set it to stop
+#     forwarding from a node that had it on.
 #
 # @param log_servers
 #   The log servers to which to send remote logs

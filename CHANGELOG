@@ -1,6 +1,7 @@
-* Mon Nov 30 2026 Hazel Caballero <hazel@sicura.us> - 1.1.2
+* Tue Dec 01 2026 Hazel Caballero <hazel@sicura.us> - 1.2.0
 - `simp_rsyslog::forward_logs` now defaults to `undef`, which leaves any
-  existing forwarding rule alone. With simp/rsyslog 11 or later, `false` now
+  existing forwarding rule alone unless `rsyslog::config::purge_rule_dir`
+  purges the rule directory. Set it to `false` to stop forwarding. With simp/rsyslog 11 or later, `false` now
   removes the forwarding rule that `true` wrote. That version no longer purges
   its rule directory, so the rule stayed and logs kept being forwarded.
 

@@ -40,6 +40,11 @@
 #   @see https://www.rsyslog.com/doc/v8-stable/configuration/modules/omfwd.html
 #   for more information on how to set this.
 #
+# @param rsyslog_version
+#   The installed simp/rsyslog version, read from the module's metadata. With
+#   11.0.0 or later, ``simp_rsyslog::forward_logs`` set to ``false`` removes
+#   the forwarding rule.
+#
 # @author https://github.com/simp/pupmod-simp-simp_rsyslog/graphs/contributors
 #
 class simp_rsyslog::forward (
@@ -47,6 +52,7 @@ class simp_rsyslog::forward (
   Enum['tcp','udp','relp'] $dest_type       = 'tcp',
   Boolean                  $stop_processing = false,
   Optional[String]         $permitted_peers = undef,
+  String[1]                $rsyslog_version = load_module_metadata('rsyslog')['version'],
 ) {
   assert_private()
 
@@ -56,7 +62,7 @@ class simp_rsyslog::forward (
     # simp/rsyslog 11 no longer purges its rule directory by default, so the
     # forwarding rule an earlier run wrote has to be removed by name. Older
     # versions purge it and have no `ensure`.
-    if versioncmp(load_module_metadata('rsyslog')['version'], '11.0.0') >= 0 {
+    if versioncmp($rsyslog_version, '11.0.0') >= 0 {
       rsyslog::rule::remote { $_rule_name:
         ensure => 'absent',
       }

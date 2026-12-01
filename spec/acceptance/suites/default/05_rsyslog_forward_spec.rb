@@ -304,16 +304,21 @@ describe 'simp_rsyslog' do
         # removes it.
         context 'when forward_logs is no longer set' do
           let(:forward_rule) { '/etc/rsyslog.simp.d/10_simp_remote/99_simp_rsyslog_profile_remote.conf' }
+          # simp:defaults purges the rule directory, which would remove the
+          # rule whatever forward_logs says.
+          let(:no_purge) { "rsyslog::config::purge_rule_dir: false\n" }
 
           it "leaves the forwarding rule on #{client}" do
-            set_hieradata_on(client, client_hieradata.sub(%r{^simp_rsyslog::forward_logs: true\n}, ''))
+            set_hieradata_on(client, client_hieradata.sub(%r{^simp_rsyslog::forward_logs: true\n}, no_purge))
             apply_manifest_on(client, manifest, catch_failures: true)
+            apply_manifest_on(client, manifest, catch_changes: true)
             on(client, "test -f #{forward_rule}")
           end
 
           it "removes the forwarding rule from #{client} when forward_logs is false" do
-            set_hieradata_on(client, client_hieradata.sub(%r{^simp_rsyslog::forward_logs: true$}, 'simp_rsyslog::forward_logs: false'))
+            set_hieradata_on(client, client_hieradata.sub(%r{^simp_rsyslog::forward_logs: true\n}, "simp_rsyslog::forward_logs: false\n#{no_purge}"))
             apply_manifest_on(client, manifest, catch_failures: true)
+            apply_manifest_on(client, manifest, catch_changes: true)
             on(client, "test ! -e #{forward_rule}")
           end
         end
