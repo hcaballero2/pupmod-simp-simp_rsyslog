@@ -127,9 +127,51 @@ describe 'simp_rsyslog' do
               dest_type: 'tcp',
               stream_driver_permitted_peers: nil,
               stop_processing: false,
+              use_tls: nil,
             )
           }
           it { is_expected.not_to contain_class('simp_rsyslog::server') }
+        end
+
+        [true, false].each do |use_tls|
+          context "with simp_rsyslog::forward::use_tls set to #{use_tls}" do
+            let(:hieradata) { "simp_rsyslog_forward_use_tls_#{use_tls}" }
+            let(:params) do
+              {
+                forward_logs: true,
+                log_servers: ['logserver.my.domain'],
+              }
+            end
+
+            it { is_expected.to compile.with_all_deps }
+            it {
+              is_expected.to contain_rsyslog__rule__remote('99_simp_rsyslog_profile_remote').with(
+                use_tls: use_tls,
+              )
+            }
+            it {
+              is_expected.to contain_rsyslog__rule('10_simp_remote/99_simp_rsyslog_profile_remote.conf').with_content(
+                use_tls ? %r{StreamDriverPermittedPeers=.*port="6514"|port="6514".*StreamDriverPermittedPeers=}m : %r{port="514".*StreamDriver="ptcp"}m,
+              )
+            }
+          end
+        end
+
+        context 'with simp_rsyslog::forward::use_tls unset and rsyslog::enable_tls_logging true' do
+          let(:hieradata) { 'rsyslog_enable_tls_logging' }
+          let(:params) do
+            {
+              forward_logs: true,
+              log_servers: ['logserver.my.domain'],
+            }
+          end
+
+          it { is_expected.to compile.with_all_deps }
+          it {
+            is_expected.to contain_rsyslog__rule('10_simp_remote/99_simp_rsyslog_profile_remote.conf').with_content(
+              %r{StreamDriverPermittedPeers=.*port="6514"|port="6514".*StreamDriverPermittedPeers=}m,
+            )
+          }
         end
 
         context 'forwarding all logs but disable local rsyslog configuration' do

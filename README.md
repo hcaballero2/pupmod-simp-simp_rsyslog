@@ -146,7 +146,25 @@ This will use the `$simp_options::syslog::log_servers` and
 `$simp_options::syslog::failover_log_servers` variables to set the targets for
 your logs. Alternatively, you can specify the targets in Hiera directly.
 
-TLS and TCP connections will be used for log forwarding for security purposes.
+Logs are forwarded over TCP by default (`simp_rsyslog::forward::dest_type`).
+To forward them over TLS, set:
+
+```yaml
+simp_rsyslog::forward::use_tls: true
+```
+
+`use_tls` needs `simp/rsyslog` 11.0.0 or later. On older versions, use
+`rsyslog::enable_tls_logging: true` instead. TLS only applies to `tcp`: `udp`
+is always plain text.
+
+TLS uses the certificates managed by `rsyslog::pki`. With `rsyslog::pki`
+false, place them in `rsyslog::app_pki_dir` yourself.
+
+When `use_tls` is unset, `rsyslog::enable_tls_logging` decides. If that
+is also unset, an existing forwarding rule keeps its current TLS setting and a
+new one forwards in plain text. Setting `use_tls` keeps the choice explicit,
+including when `simp_rsyslog::forward::order` changes and the rule is
+rewritten under a new name.
 
 ------------------------------------------------------------------------
 
